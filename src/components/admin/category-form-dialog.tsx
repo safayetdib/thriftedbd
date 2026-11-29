@@ -8,9 +8,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ImageEditorDialog, initialEditorState } from "@/components/admin/image-editor-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toBrowserReadable } from "@/lib/image/webp";
+import { MAX_UPLOAD_BYTES } from "@/lib/validations/upload.schema";
 import { TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -55,6 +59,8 @@ export function CategoryFormDialog({
     initialValues?.coverImage ?? null,
   );
   const [uploading, setUploading] = useState(false);
+  // Picked photo waiting in the editor; it's converted to WebP there before upload.
+  const [pendingOriginal, setPendingOriginal] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -63,16 +69,20 @@ export function CategoryFormDialog({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-
-    if (file.type !== "image/webp") {
-      setError("Only WebP images are allowed.");
-      return;
+    setError(null);
+    setUploading(true);
+    try {
+      // HEIC (iPhone) is converted to JPEG first so the editor can show it.
+      setPendingOriginal(await toBrowserReadable(file));
+    } catch (err) {
+      setError(`${file.name} ${err instanceof Error ? err.message : "couldn't be read"}`);
+    } finally {
+      setUploading(false);
     }
-    if (file.size > 500 * 1024) {
-      setError(`Image is ${Math.round(file.size / 1024)}KB - max is 500KB.`);
-      return;
-    }
+  }
 
+  async function uploadCover(file: File) {
+    setPendingOriginal(null);
     setUploading(true);
     setError(null);
     try {
@@ -271,6 +281,14 @@ export function CategoryFormDialog({
                 <Label>Cover image</Label>
                 {coverImage ? (
                   <div className="border-hairline-soft flex items-center justify-between gap-2 rounded-none border p-2">
+                    <Image
+                      src={coverImage.url}
+                      alt=""
+                      width={48}
+                      height={48}
+                      unoptimized
+                      className="size-12 object-cover"
+                    />
                     <div className="text-charcoal text-body-sm flex-1">Image uploaded</div>
                     <Button
                       type="button"
@@ -288,10 +306,12 @@ export function CategoryFormDialog({
                     <span className="text-charcoal text-caption-sm">
                       Click to upload or drag & drop
                     </span>
-                    <span className="text-mute text-caption-sm">WebP only (max 500KB)</span>
+                    <span className="text-mute text-caption-sm">
+                      JPG, PNG, WebP or iPhone HEIC - you can crop it before upload
+                    </span>
                     <input
                       type="file"
-                      accept="image/webp"
+                      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                       onChange={handleFileSelect}
                       disabled={uploading}
                       className="hidden"
@@ -313,6 +333,19 @@ export function CategoryFormDialog({
                 {uploading ? "Uploading…" : "Review & save"}
               </Button>
             </form>
+
+            <ImageEditorDialog
+              key={
+                pendingOriginal
+                  ? `${pendingOriginal.name}-${pendingOriginal.lastModified}`
+                  : "closed"
+              }
+              source={pendingOriginal}
+              initialState={initialEditorState("1:1")}
+              maxBytes={MAX_UPLOAD_BYTES}
+              onApply={({ file }) => uploadCover(file)}
+              onClose={() => setPendingOriginal(null)}
+            />
           </>
         )}
       </DialogContent>

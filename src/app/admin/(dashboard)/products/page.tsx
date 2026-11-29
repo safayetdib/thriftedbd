@@ -1,4 +1,5 @@
 import { ConfirmableForm } from "@/components/admin/confirmable-form";
+import { DownloadPhotosButton } from "@/components/admin/download-photos-button";
 import { AdminPagination } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,19 +119,28 @@ export default async function AdminProductsPage({
                   {new Date(product.createdAt).toLocaleDateString()}
                 </td>
                 <td className="px-5 py-3.5">
-                  {product.status === "ARCHIVED" && (
-                    <ConfirmableForm
-                      action={deleteProductAction.bind(null, String(product._id))}
-                      title={`Delete "${product.title.en}" permanently?`}
-                      description="This removes the product record and deletes its images from R2 storage. This cannot be undone."
-                      confirmLabel="Delete permanently"
-                      confirmVariant="destructive"
-                    >
-                      <Button type="submit" variant="outline" size="icon-sm">
-                        <TrashIcon size={14} />
-                      </Button>
-                    </ConfirmableForm>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <DownloadPhotosButton
+                      compact
+                      title={product.title.en}
+                      urls={[...product.images]
+                        .sort((x, y) => (x.order ?? 0) - (y.order ?? 0))
+                        .map((img) => img.url)}
+                    />
+                    {product.status === "ARCHIVED" && (
+                      <ConfirmableForm
+                        action={deleteProductAction.bind(null, String(product._id))}
+                        title={`Delete "${product.title.en}" permanently?`}
+                        description="This removes the product record and deletes its images from R2 storage. This cannot be undone."
+                        confirmLabel="Delete permanently"
+                        confirmVariant="destructive"
+                      >
+                        <Button type="submit" variant="outline" size="icon-sm">
+                          <TrashIcon size={14} />
+                        </Button>
+                      </ConfirmableForm>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

@@ -14,7 +14,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_UPLOAD_BYTES } from "@/lib/validations/upload.schema";
-import { TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import {
+  type EditorState,
+  ImageEditorDialog,
+  initialEditorState,
+} from "@/components/admin/image-editor-dialog";
+import {
+  DEFAULT_EDITS,
+  decodeImage,
+  formatKb,
+  ImageProcessingError,
+  renderWebp,
+  toBrowserReadable,
+  toWebpFile,
+} from "@/lib/image/webp";
+import { PencilSimpleIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,9 +50,18 @@ type OwnerOption = { _id: string; name: string };
 type ProductImage = { url: string; key: string; order: number };
 
 // Form image. Existing images (edit) carry a `key`; freshly picked images carry
-// a `file` (a local preview `url` via object URL) and are only uploaded to R2
-// when the product is created/saved. `id` is a stable client key for React/dnd.
-type FormImage = { id: string; url: string; order: number; key?: string; file?: File };
+// a `file` (the converted WebP, previewed via object URL) and are only uploaded
+// to R2 when the product is created/saved. `original` + `editorState` let the
+// editor reopen from the untouched photo. `id` is a stable client key for React/dnd.
+type FormImage = {
+  id: string;
+  url: string;
+  order: number;
+  key?: string;
+  file?: File;
+  original?: File;
+  editorState?: EditorState;
+};
 
 type InitialProduct = {
   slug: string;
@@ -108,6 +131,9 @@ export function ProductForm({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [converting, setConverting] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = images.find((img) => img.id === editingId && img.original);
 
   // Uploads one file to R2 (presigned PUT) and returns its public url + key.
   async function uploadToR2(file: File): Promise<{ url: string; key: string }> {
@@ -144,35 +170,55 @@ export function ProductForm({
     );
   }
 
-  // Picking files does NOT upload - it just adds local previews. The actual R2
-  // upload happens (in the chosen order) when the product is created/saved.
-  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+  // Picking files does NOT upload - it converts each photo to WebP in the
+  // browser (resize + quality fit, see lib/image/webp) and adds a local preview.
+  // The actual R2 upload happens (in the chosen order) when the product is saved.
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
     if (files.length === 0) return;
 
-    // Client-side gate mirrors the presign schema: WebP only, ≤500KB each.
+    setError(null);
+    setConverting(files.length);
     const rejected: string[] = [];
-    const valid = files.filter((file) => {
-      if (file.type !== "image/webp") {
-        rejected.push(`${file.name} (not WebP)`);
-        return false;
+    for (const picked of files) {
+      try {
+        const original = await toBrowserReadable(picked);
+        const bitmap = await decodeImage(original);
+        try {
+          const { blob } = await renderWebp(bitmap, DEFAULT_EDITS, MAX_UPLOAD_BYTES);
+          const file = toWebpFile(blob, original.name);
+          const addition: FormImage = {
+            id: crypto.randomUUID(),
+            url: URL.createObjectURL(file),
+            file,
+            original,
+            order: 0,
+          };
+          setImages((prev) => [...prev, addition].map((img, i) => ({ ...img, order: i })));
+        } finally {
+          bitmap.close();
+        }
+      } catch (err) {
+        rejected.push(
+          `${picked.name} ${err instanceof ImageProcessingError ? err.message : "couldn't be converted"}`,
+        );
       }
-      if (file.size > MAX_UPLOAD_BYTES) {
-        rejected.push(`${file.name} (${Math.round(file.size / 1024)}KB > 500KB)`);
-        return false;
-      }
-      return true;
-    });
+      setConverting((n) => n - 1);
+    }
+    if (rejected.length) setError(`Skipped: ${rejected.join("; ")}.`);
+  }
 
-    setError(rejected.length ? `Skipped: ${rejected.join(", ")}. Only WebP images ≤500KB.` : null);
-    const additions: FormImage[] = valid.map((file) => ({
-      id: crypto.randomUUID(),
-      url: URL.createObjectURL(file),
-      file,
-      order: 0,
-    }));
-    setImages((prev) => [...prev, ...additions].map((img, i) => ({ ...img, order: i })));
+  // Swaps in the edited WebP; the original stays so the next edit starts clean.
+  function applyEdit(id: string, file: File, editorState: EditorState) {
+    setImages((prev) =>
+      prev.map((img) => {
+        if (img.id !== id) return img;
+        if (img.file) URL.revokeObjectURL(img.url);
+        return { ...img, file, editorState, url: URL.createObjectURL(file) };
+      }),
+    );
+    setEditingId(null);
   }
 
   // Removing only updates local state. Nothing is deleted from R2 here: freshly
@@ -330,6 +376,11 @@ export function ProductForm({
                 unoptimized
                 className="size-28 object-cover"
               />
+              {img.file && (
+                <span className="text-caption-sm rounded-pill absolute top-1 left-1 bg-white/90 px-1.5 py-0.5">
+                  {formatKb(img.file.size)}
+                </span>
+              )}
               {index === 0 && (
                 <span className="bg-ink-900 text-caption-sm rounded-pill absolute bottom-1 left-1 px-2 py-0.5 text-white">
                   Cover
@@ -342,24 +393,37 @@ export function ProductForm({
               >
                 <TrashIcon size={12} />
               </button>
+              {img.original && (
+                <button
+                  type="button"
+                  aria-label="Edit image"
+                  onClick={() => setEditingId(img.id)}
+                  className="border-hairline text-ink-900 hover:border-ink-900 rounded-pill absolute right-1 bottom-1 flex size-6 items-center justify-center border bg-white transition-colors"
+                >
+                  <PencilSimpleIcon size={12} />
+                </button>
+              )}
             </div>
           ))}
           <label className="border-hairline text-mute hover:border-ink-900 hover:text-ink-900 flex size-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-none border border-dashed transition-colors">
             <UploadSimpleIcon size={20} />
-            <span className="text-caption-sm">Add images</span>
+            <span className="text-caption-sm">
+              {converting > 0 ? `Converting ${converting}…` : "Add images"}
+            </span>
             <input
               type="file"
-              accept="image/webp"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
               multiple
               className="hidden"
               onChange={handleFileSelect}
-              disabled={submitting}
+              disabled={submitting || converting > 0}
             />
           </label>
         </div>
         <p className="text-mute text-caption-sm mt-3">
-          WebP only, max 500KB each. Pick multiple at once and drag to reorder - the first image is
-          the cover shown in listings. Images are uploaded when you save the product.
+          JPG, PNG, WebP or iPhone HEIC - photos are converted to WebP under 500KB automatically.
+          Use the pencil to crop, rotate or change quality. Drag to reorder - the first image is the
+          cover shown in listings. Images are uploaded when you save the product.
         </p>
       </div>
 
@@ -619,7 +683,11 @@ export function ProductForm({
       </div>
 
       <div className="flex gap-3">
-        <Button variant="primary" onClick={() => setConfirmOpen(true)} disabled={submitting}>
+        <Button
+          variant="primary"
+          onClick={() => setConfirmOpen(true)}
+          disabled={submitting || converting > 0}
+        >
           {productId ? "Save changes" : "Create product"}
         </Button>
         <Button variant="outline" onClick={() => router.push("/admin/products")}>
@@ -651,6 +719,15 @@ export function ProductForm({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ImageEditorDialog
+        key={editing?.id ?? "closed"}
+        source={editing?.original ?? null}
+        initialState={editing?.editorState ?? initialEditorState("3:4")}
+        maxBytes={MAX_UPLOAD_BYTES}
+        onApply={({ file, state }) => editing && applyEdit(editing.id, file, state)}
+        onClose={() => setEditingId(null)}
+      />
     </div>
   );
 }

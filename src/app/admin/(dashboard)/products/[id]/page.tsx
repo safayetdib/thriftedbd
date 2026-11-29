@@ -6,6 +6,7 @@ import { getActiveColors } from "@/lib/services/color.service";
 import { getActiveOwners } from "@/lib/services/owner.service";
 import { ProductForm } from "@/components/admin/product-form";
 import { ConfirmableForm } from "@/components/admin/confirmable-form";
+import { DownloadPhotosButton } from "@/components/admin/download-photos-button";
 import { archiveProductAction } from "../actions";
 import { Button } from "@/components/ui/button";
 import type { IProductImage } from "@/models/Product";
@@ -26,19 +27,27 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-ink-900 text-heading-lg">Edit product</h1>
-        {product.status !== "ARCHIVED" && (
-          <ConfirmableForm
-            action={archiveProductAction.bind(null, id)}
-            title={`Archive "${product.title.en}"?`}
-            description="It will be hidden from the storefront and admin product list. You can't undo this from here."
-            confirmLabel="Archive"
-            confirmVariant="destructive"
-          >
-            <Button type="submit" variant="destructive" size="sm">
-              Archive
-            </Button>
-          </ConfirmableForm>
-        )}
+        <div className="flex items-start gap-3">
+          <DownloadPhotosButton
+            title={product.title.en}
+            urls={[...product.images]
+              .sort((a: IProductImage, b: IProductImage) => (a.order ?? 0) - (b.order ?? 0))
+              .map((img: IProductImage) => img.url)}
+          />
+          {product.status !== "ARCHIVED" && (
+            <ConfirmableForm
+              action={archiveProductAction.bind(null, id)}
+              title={`Archive "${product.title.en}"?`}
+              description="It will be hidden from the storefront and admin product list. You can't undo this from here."
+              confirmLabel="Archive"
+              confirmVariant="destructive"
+            >
+              <Button type="submit" variant="destructive" size="sm">
+                Archive
+              </Button>
+            </ConfirmableForm>
+          )}
+        </div>
       </div>
       <ProductForm
         productId={id}
