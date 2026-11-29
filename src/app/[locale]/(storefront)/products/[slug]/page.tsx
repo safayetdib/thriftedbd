@@ -235,19 +235,18 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           {size && (
             <div>
               <p className="text-eyebrow text-caption-sm text-mute mb-1.5">Size</p>
-              <span className="border-hairline text-caption-md rounded-pill inline-block border px-3 py-1">
-                {size}
-              </span>
-              {measurements && (
-                <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">
-                  {measurements.map((m) => (
-                    <div key={m.label} className="flex items-baseline gap-1.5">
-                      <span className="text-caption-sm text-mute">{m.label}</span>
-                      <span className="text-caption-md text-ink-900">{m.value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Same chip as Condition; measured sizes get one chip per measurement. */}
+              <div className="flex flex-wrap gap-2">
+                {measurements ? (
+                  measurements.map((m) => (
+                    <Badge key={m.label} variant="imported">
+                      {m.label} {m.value}
+                    </Badge>
+                  ))
+                ) : (
+                  <Badge variant="imported">{size}</Badge>
+                )}
+              </div>
             </div>
           )}
 
