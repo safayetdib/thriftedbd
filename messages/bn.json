@@ -71,7 +71,14 @@
     "clear": "মুছুন",
     "size": "সাইজ",
     "condition": "কন্ডিশন",
-    "color": "রং"
+    "color": "রং",
+    "measurements": "মাপ (ইঞ্চি)",
+    "measurement": {
+      "chest": "বুক",
+      "length": "লম্বা",
+      "sleeve": "হাতা",
+      "waist": "কোমর"
+    }
   },
   "product": {
     "sold": "বিক্রিত",

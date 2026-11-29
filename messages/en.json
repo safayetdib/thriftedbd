@@ -71,7 +71,14 @@
     "clear": "Clear",
     "size": "Size",
     "condition": "Condition",
-    "color": "Color"
+    "color": "Color",
+    "measurements": "Measurements (inches)",
+    "measurement": {
+      "chest": "Chest",
+      "length": "Length",
+      "sleeve": "Sleeve",
+      "waist": "Waist"
+    }
   },
   "product": {
     "sold": "Sold",

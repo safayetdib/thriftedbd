@@ -1,3 +1,10 @@
+import {
+  type FacetOption,
+  type FilterFacets,
+  MEASUREMENT_KEYS,
+  type MeasurementKey,
+  type NumberRange,
+} from "@/lib/filters";
 import { withBanglaDraft } from "@/lib/services/translate.service";
 import { deleteR2Objects } from "@/lib/services/upload.service";
 import type { CreateProductInput, UpdateProductInput } from "@/lib/validations/product.schema";
@@ -98,23 +105,12 @@ function normalizeSize(size: CreateProductInput["size"]): CreateProductInput["si
   return hasMeasurement ? size : undefined;
 }
 
-export async function getActiveProducts(params: {
-  page?: number;
-  limit?: number;
+/** Products a shopper can browse in a category/search - the scope filters and facets share. */
+async function storefrontScope(params: {
   categoryId?: string;
   search?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  sizes?: string[];
-  conditions?: string[];
-  colorIds?: string[];
-  brands?: string[];
-  sort?: "newest" | "price-asc" | "price-desc" | "sale-first";
-  /** When true, SOLD products are shown too (marked as sold), not just ACTIVE. */
   includeSold?: boolean;
 }) {
-  const limit = clampLimit(params.limit);
-  const page = params.page && params.page > 0 ? params.page : 1;
   const filter: Record<string, unknown> = params.includeSold
     ? { status: { $in: ["ACTIVE", "SOLD"] } }
     : { status: "ACTIVE" };
@@ -129,6 +125,28 @@ export async function getActiveProducts(params: {
   if (params.search && params.search.trim()) {
     filter.$text = { $search: params.search.trim() };
   }
+  return filter;
+}
+
+export async function getActiveProducts(params: {
+  page?: number;
+  limit?: number;
+  categoryId?: string;
+  search?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sizes?: string[];
+  conditions?: string[];
+  colorIds?: string[];
+  brands?: string[];
+  measurements?: Partial<Record<MeasurementKey, NumberRange>>;
+  sort?: "newest" | "price-asc" | "price-desc" | "sale-first";
+  /** When true, SOLD products are shown too (marked as sold), not just ACTIVE. */
+  includeSold?: boolean;
+}) {
+  const limit = clampLimit(params.limit);
+  const page = params.page && params.page > 0 ? params.page : 1;
+  const filter = await storefrontScope(params);
 
   if (params.minPrice !== undefined || params.maxPrice !== undefined) {
     filter.price = {};
@@ -159,6 +177,17 @@ export async function getActiveProducts(params: {
     filter.brand = { $in: params.brands };
   }
 
+  // Measured items (chest/length/…) filter by inch range; items without that
+  // measurement never match an active range.
+  for (const key of MEASUREMENT_KEYS) {
+    const range = params.measurements?.[key];
+    if (!range || (range.min === undefined && range.max === undefined)) continue;
+    filter[`size.measurements.${key}`] = {
+      ...(range.min !== undefined && { $gte: range.min }),
+      ...(range.max !== undefined && { $lte: range.max }),
+    };
+  }
+
   // Determine sort
   let sort: Record<string, 1 | -1> = { createdAt: -1 };
   if (params.sort === "price-asc") sort = { price: 1 };
@@ -181,29 +210,78 @@ export async function getActiveProducts(params: {
 
 const STANDARD_SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL"];
 
+const CONDITION_ORDER = ["Excellent", "Good", "Fair"];
+
+type Bucket = { _id: string; count: number };
+const toOptions = (buckets: Bucket[]): FacetOption[] =>
+  buckets.map((b) => ({ value: String(b._id), count: b.count }));
+
 /**
- * Distinct size labels present across ACTIVE products - standard sizes first (in
- * canonical order) then custom labels. Powers the sidebar size filter so custom
- * sizes (e.g. `H 19" W 10"`) are selectable, not just a hardcoded S/M/L list.
+ * Filter options for the PLP sidebar, built from the products actually in the
+ * current category/search (ACTIVE + SOLD, matching the grid). Only values that
+ * exist are returned, so a section with nothing to pick is hidden. Facets ignore
+ * the shopper's other selections, so options don't vanish as they filter.
  */
-export async function getAvailableSizes(): Promise<string[]> {
-  const [standards, customs] = await Promise.all([
-    Product.distinct("size.standard", {
-      status: { $in: ["ACTIVE", "SOLD"] },
-      "size.standard": { $nin: [null, ""] },
-    }),
-    Product.distinct("size.custom", {
-      status: { $in: ["ACTIVE", "SOLD"] },
-      "size.custom": { $nin: [null, ""] },
-    }),
-  ]);
-  const std = standards as string[];
-  const orderedStandard = [
-    ...STANDARD_SIZE_ORDER.filter((s) => std.includes(s)),
-    ...std.filter((s) => !STANDARD_SIZE_ORDER.includes(s)).sort(),
+export async function getFilterFacets(params: {
+  categoryId?: string;
+  search?: string;
+}): Promise<FilterFacets> {
+  const scope = await storefrontScope({ ...params, includeSold: true });
+
+  const measurementRanges = Object.fromEntries(
+    MEASUREMENT_KEYS.flatMap((key) => [
+      [`${key}Min`, { $min: `$size.measurements.${key}` }],
+      [`${key}Max`, { $max: `$size.measurements.${key}` }],
+    ]),
+  );
+  const countBy = (field: string) => [
+    { $match: { [field]: { $nin: [null, ""] } } },
+    { $group: { _id: `$${field}`, count: { $sum: 1 } } },
   ];
-  const orderedCustom = (customs as string[]).slice().sort();
-  return [...orderedStandard, ...orderedCustom];
+
+  const [facets] = await Product.aggregate([
+    { $match: scope },
+    {
+      $facet: {
+        price: [{ $group: { _id: null, min: { $min: "$price" }, max: { $max: "$price" } } }],
+        standard: countBy("size.standard"),
+        custom: countBy("size.custom"),
+        measurements: [
+          { $match: { "size.type": "measurement" } },
+          { $group: { _id: null, ...measurementRanges } },
+        ],
+        conditions: countBy("condition"),
+        colors: [...countBy("colorId"), { $sort: { count: -1 } }],
+      },
+    },
+  ]);
+
+  const standard = facets.standard as Bucket[];
+  const orderedStandard = [
+    ...STANDARD_SIZE_ORDER.flatMap((size) => standard.filter((b) => b._id === size)),
+    ...standard
+      .filter((b) => !STANDARD_SIZE_ORDER.includes(b._id))
+      .sort((a, b) => a._id.localeCompare(b._id)),
+  ];
+  const custom = (facets.custom as Bucket[]).sort((a, b) => a._id.localeCompare(b._id));
+
+  const ranges = (facets.measurements[0] ?? {}) as Record<string, number | null>;
+  const measurements = MEASUREMENT_KEYS.flatMap((key) => {
+    const min = ranges[`${key}Min`];
+    const max = ranges[`${key}Max`];
+    return typeof min === "number" && typeof max === "number" ? [{ key, min, max }] : [];
+  });
+
+  const conditions = facets.conditions as Bucket[];
+  const price = facets.price[0];
+
+  return {
+    price: price ? { min: price.min, max: price.max } : null,
+    sizes: toOptions([...orderedStandard, ...custom]),
+    measurements,
+    conditions: toOptions(CONDITION_ORDER.flatMap((c) => conditions.filter((b) => b._id === c))),
+    colors: toOptions(facets.colors),
+  };
 }
 
 export async function getProductBySlug(slug: string) {

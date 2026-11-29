@@ -5,10 +5,11 @@ import { SortDropdown } from "@/components/storefront/sort-dropdown";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Link } from "@/i18n/navigation";
 import { connectDB } from "@/lib/db";
+import { MEASUREMENT_KEYS, parseRange } from "@/lib/filters";
 import { localize } from "@/lib/localize";
 import { serialize } from "@/lib/serialize";
 import { getActiveCategories } from "@/lib/services/category.service";
-import { getActiveProducts, getAvailableSizes } from "@/lib/services/product.service";
+import { getActiveProducts, getFilterFacets } from "@/lib/services/product.service";
 import { cn } from "@/lib/utils";
 import type { ICategory } from "@/models/Category";
 import type { IColor } from "@/models/Color";
@@ -77,6 +78,10 @@ export default async function ProductsPage({
     colors?: string;
     brands?: string;
     sort?: string;
+    chest?: string;
+    length?: string;
+    sleeve?: string;
+    waist?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -86,11 +91,20 @@ export default async function ProductsPage({
   const locale = await getLocale();
   const t = await getTranslations("products");
   const categories = serialize<ICategory[]>(await getActiveCategories());
-  const colors = serialize<IColor[]>(await Color.find({ isActive: true }).lean());
-  const availableSizes = await getAvailableSizes();
   const activeCategory = params.category
     ? categories.find((c) => c.slug === params.category)
     : undefined;
+  const categoryId = activeCategory ? String(activeCategory._id) : undefined;
+
+  // Sidebar options come from the products in this category/search, so only
+  // sizes, measurements, conditions and colors that exist are offered.
+  const facets = await getFilterFacets({ categoryId, search: params.q });
+  const colors = serialize<IColor[]>(
+    await Color.find({ _id: { $in: facets.colors.map((c) => c.value) } }).lean(),
+  );
+  const measurements = Object.fromEntries(
+    MEASUREMENT_KEYS.map((key) => [key, parseRange(params[key])]),
+  );
 
   const sizes = params.sizes ? params.sizes.split(",") : [];
   const conditions = params.conditions ? params.conditions.split(",") : [];
@@ -106,7 +120,7 @@ export default async function ProductsPage({
   } = await getActiveProducts({
     page,
     limit: 24,
-    categoryId: activeCategory ? String(activeCategory._id) : undefined,
+    categoryId,
     search: params.q,
     minPrice,
     maxPrice,
@@ -114,6 +128,7 @@ export default async function ProductsPage({
     conditions,
     colorIds,
     brands,
+    measurements,
     sort: (params.sort as "newest" | "price-asc" | "price-desc" | "sale-first") || "newest",
     // Keep sold items visible (shown as "Sold") so the catalogue reflects real sales.
     includeSold: true,
@@ -240,7 +255,7 @@ export default async function ProductsPage({
         <FilterSidebar
           categories={categories}
           colors={colors}
-          sizes={availableSizes}
+          facets={facets}
           activeCategory={activeCategory}
           currentParams={params}
         />
@@ -251,7 +266,7 @@ export default async function ProductsPage({
             <MobileFilters
               categories={categories}
               colors={colors}
-              sizes={availableSizes}
+              facets={facets}
               activeCategory={activeCategory}
               currentParams={params}
             />
