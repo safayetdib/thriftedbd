@@ -17,14 +17,14 @@ quality before saving.
   it, which in practice means Safari.
 - **On pick (product form):** each photo is converted in the browser with these
   defaults.
-  - Longest edge capped at 1600 px (smaller photos are never upscaled).
+  - Centred 1:1 crop, longest edge capped at 1200 px (never upscaled).
   - WebP at quality 0.82.
   - If the result is over 500 KB, the quality steps down until it fits. Below
     the minimum quality, the photo is rejected with a clear message.
   - Each thumbnail shows the final size, for example "184 KB".
 - **Edit button** on newly picked thumbnails opens the editor dialog.
   - Crop with zoom. Aspect options are 3:4 (product card), 1:1, 4:3 and
-    Original. The default is 3:4 for products and 1:1 for categories.
+    Original. The default is 1:1, matching the automatic conversion.
   - Rotate 90° left or right, plus a straighten slider (−45° to 45°).
   - Max size of 1200, 1600 or 2000 px.
   - Quality slider from 50 to 95, with a live output-size preview.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { encodeWithinLimit, fitWithinEdge, isHeicFile, rotatedBounds } from "./webp";
+import { centerCrop, encodeWithinLimit, fitWithinEdge, isHeicFile, rotatedBounds } from "./webp";
 
 describe("fitWithinEdge", () => {
   it("scales the longest edge down to the cap, keeping aspect ratio", () => {
@@ -67,5 +67,19 @@ describe("isHeicFile", () => {
   it("ignores normal images", () => {
     expect(isHeicFile({ name: "photo.jpg", type: "image/jpeg" })).toBe(false);
     expect(isHeicFile({ name: "photo.webp", type: "image/webp" })).toBe(false);
+  });
+});
+
+describe("centerCrop", () => {
+  it("takes the largest centred square from a landscape photo", () => {
+    expect(centerCrop(4000, 3000, 1)).toEqual({ x: 500, y: 0, width: 3000, height: 3000 });
+  });
+
+  it("takes the largest centred square from a portrait photo", () => {
+    expect(centerCrop(3000, 4000, 1)).toEqual({ x: 0, y: 500, width: 3000, height: 3000 });
+  });
+
+  it("supports other aspect ratios", () => {
+    expect(centerCrop(4000, 4000, 3 / 4)).toEqual({ x: 500, y: 0, width: 3000, height: 4000 });
   });
 });

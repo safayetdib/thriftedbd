@@ -17,12 +17,26 @@ export type ImageEdits = {
   quality: number;
 };
 
-export const DEFAULT_EDITS: ImageEdits = { rotation: 0, maxEdge: 1600, quality: 0.82 };
+/** Matches the editor's opening state: square crop, 1200px, 82% quality. */
+export const DEFAULT_ASPECT = 1;
+export const DEFAULT_EDITS: ImageEdits = { rotation: 0, maxEdge: 1200, quality: 0.82 };
 
 export const MIN_QUALITY = 0.4;
 const QUALITY_STEP = 0.1;
 
 export class ImageProcessingError extends Error {}
+
+/** Largest centred crop of `aspect` (width/height) - what the editor shows at zoom 1. */
+export function centerCrop(width: number, height: number, aspect: number): CropArea {
+  const cropWidth = Math.min(width, Math.round(height * aspect));
+  const cropHeight = Math.min(height, Math.round(cropWidth / aspect));
+  return {
+    x: Math.round((width - cropWidth) / 2),
+    y: Math.round((height - cropHeight) / 2),
+    width: cropWidth,
+    height: cropHeight,
+  };
+}
 
 export function fitWithinEdge(width: number, height: number, maxEdge: number) {
   const scale = Math.min(1, maxEdge / Math.max(width, height));
