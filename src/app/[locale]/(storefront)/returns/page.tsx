@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
-export const metadata = { title: "Returns & Refunds" };
+export const metadata = { title: "Payment & Refund Policy" };
 
 export default async function ReturnsPage() {
   const t = await getTranslations("returns");
@@ -12,6 +12,11 @@ export default async function ReturnsPage() {
 
         <div className="prose prose-sm text-body-md text-charcoal max-w-none space-y-4">
           <p>{t("intro")}</p>
+
+          <section>
+            <h2 className="text-heading-lg text-ink-900 mt-6 mb-2">{t("paymentTitle")}</h2>
+            <p>{t("paymentBody")}</p>
+          </section>
 
           <section>
             <h2 className="text-heading-lg text-ink-900 mt-6 mb-2">{t("policyTitle")}</h2>
@@ -28,18 +33,8 @@ export default async function ReturnsPage() {
           </section>
 
           <section>
-            <h2 className="text-heading-lg text-ink-900 mt-6 mb-2">{t("howTitle")}</h2>
-            <ol className="ml-2 list-inside list-decimal space-y-1">
-              <li>{t("how1")}</li>
-              <li>{t("how2")}</li>
-              <li>{t("how3")}</li>
-              <li>{t("how4")}</li>
-            </ol>
-          </section>
-
-          <section>
-            <h2 className="text-heading-lg text-ink-900 mt-6 mb-2">{t("refundTitle")}</h2>
-            <p>{t("refundBody")}</p>
+            <h2 className="text-heading-lg text-ink-900 mt-6 mb-2">{t("askTitle")}</h2>
+            <p>{t("askBody")}</p>
           </section>
 
           <p className="mt-6">

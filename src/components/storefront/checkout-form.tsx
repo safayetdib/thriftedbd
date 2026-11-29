@@ -108,8 +108,8 @@ export function CheckoutForm({ subtotal, deliveryFee }: { subtotal: number; deli
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer: { name, phone, address, city },
-          // Payment choice is hidden for now - every order starts as COD and
-          // any advance (bKash/Nagad) is arranged on the confirmation call.
+          // Payment choice is hidden for now - the 50% + delivery advance (bKash/Nagad)
+          // is arranged on the confirmation call, so orders are recorded as COD.
           payment: { method: "COD" },
           couponCode: coupon?.code || undefined,
         }),

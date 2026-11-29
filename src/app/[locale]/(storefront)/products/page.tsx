@@ -50,7 +50,7 @@ export async function generateMetadata({
     const catName = cat?.name.en ?? params.category;
     return {
       title: `${catName} | thriftedBD`,
-      description: `Browse ${catName} - quality-checked preloved fashion imported from Korea, Japan, Taiwan & China. Cash on delivery across Bangladesh.`,
+      description: `Browse ${catName} - quality-checked preloved fashion imported from Korea, Japan, Taiwan & China. Delivered across Bangladesh.`,
       alternates: { canonical: `${BASE}/products?category=${params.category}` },
     };
   }
@@ -58,7 +58,7 @@ export async function generateMetadata({
   return {
     title: "All Products | thriftedBD",
     description:
-      "Browse quality-checked preloved fashion imported from Korea, Japan, Taiwan & China. COD + bKash/Nagad accepted across Bangladesh.",
+      "Browse quality-checked preloved fashion imported from Korea, Japan, Taiwan & China. Pay by bKash/Nagad, delivered across Bangladesh.",
     alternates: { canonical: `${BASE}/products` },
   };
 }

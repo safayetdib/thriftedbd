@@ -41,7 +41,7 @@ const notoBengali = Noto_Sans_Bengali({
 const SITE_URL = "https://thriftedbd.com";
 const SITE_NAME = "thriftedBD";
 const SITE_DESCRIPTION =
-  "Quality-checked, imported thrifted fashion from Korea, Japan, Taiwan & China. Cash on delivery across Bangladesh.";
+  "Quality-checked, imported thrifted fashion from Korea, Japan, Taiwan & China. Delivered across Bangladesh.";
 
 export const metadata: Metadata = {
   // Resolves relative OG/canonical URLs (incl. the app/opengraph-image and
@@ -61,7 +61,6 @@ export const metadata: Metadata = {
     "secondhand fashion Dhaka",
     "preloved clothes BD",
     "imported thrift",
-    "cash on delivery fashion",
   ],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,

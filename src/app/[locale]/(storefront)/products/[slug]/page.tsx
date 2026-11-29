@@ -90,7 +90,7 @@ export async function generateMetadata({
     product.title.en,
     size ? `· Size ${size}` : null,
     `· ৳${product.price}`,
-    "- preloved fashion at thriftedBD, delivered COD across Bangladesh.",
+    "- preloved fashion at thriftedBD, delivered across Bangladesh.",
   ]
     .filter(Boolean)
     .join(" ");

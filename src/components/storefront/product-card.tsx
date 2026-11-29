@@ -56,7 +56,7 @@ export function ProductCard({
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
             priority={priority}
-            className={`object-cover ${isSold ? "grayscale" : ""}`}
+            className="object-cover"
           />
         )}
         {isSold && (
