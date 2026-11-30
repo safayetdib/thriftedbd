@@ -45,6 +45,9 @@ export function buildDescription(input: {
   return sections.join("\n\n");
 }
 
+/** Always on every post, so the AI only has to write item-specific tags. */
+export const SHOP_HASHTAGS = ["thriftedbd", "thriftbd", "preloved", "thriftshopbd", "dhakafashion"];
+
 /** `#tag` per entry, lowercased single words, de-duplicated. */
 export function formatHashtags(tags: string[]) {
   const unique = new Set(
@@ -87,7 +90,11 @@ export function composeFacebookPost(input: ListingFacts & { body: string; hashta
     input.url && `🔗 ${input.url}`,
   ].filter(Boolean);
 
-  return [input.body.trim(), facts.join("\n"), formatHashtags(input.hashtags)]
+  return [
+    input.body.trim(),
+    facts.join("\n"),
+    formatHashtags([...SHOP_HASHTAGS, ...input.hashtags]),
+  ]
     .filter(Boolean)
     .join("\n\n");
 }
@@ -104,7 +111,11 @@ export function composeInstagramPost(
     `📩 DM or WhatsApp ${input.phone} to order`,
   ].filter(Boolean);
 
-  return [input.caption.trim(), facts.join("\n"), formatHashtags(input.hashtags)]
+  return [
+    input.caption.trim(),
+    facts.join("\n"),
+    formatHashtags([...SHOP_HASHTAGS, ...input.hashtags]),
+  ]
     .filter(Boolean)
     .join("\n\n");
 }

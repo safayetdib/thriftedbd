@@ -77,7 +77,10 @@ describe("composeFacebookPost", () => {
     expect(post).toContain("50% advance + delivery charge");
     expect(post).toContain("+880 1711-584126");
     expect(post).toContain(listing.url);
-    expect(post.trimEnd().endsWith("#thriftedbd #msi")).toBe(true);
+    // Shop tags are always added; the AI only supplies item tags (duplicates dropped).
+    expect(
+      post.trimEnd().endsWith("#thriftedbd #thriftbd #preloved #thriftshopbd #dhakafashion #msi"),
+    ).toBe(true);
   });
 
   it("skips lines with no value", () => {

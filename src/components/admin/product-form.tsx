@@ -225,7 +225,7 @@ export function ProductForm({
         const code = json.error?.code;
         throw new Error(
           code === "not_configured"
-            ? `AI isn't set up yet - add GEMINI_API_KEY in Netlify. (${json.error?.message ?? ""})`
+            ? `AI isn't set up - check Settings → AI. (${json.error?.message ?? ""})`
             : (json.error?.message ?? `AI request failed (${res.status})`),
         );
       }

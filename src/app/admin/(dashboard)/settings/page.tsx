@@ -1,4 +1,7 @@
+import { AiSettingsPanel } from "@/components/admin/ai-settings-panel";
+import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { getAiConfigForAdmin } from "@/lib/services/ai-config.service";
 import { getSettings } from "@/lib/services/settings.service";
 import { TelegramTestButton } from "@/components/admin/telegram-test-button";
 import { Button } from "@/components/ui/button";
@@ -22,7 +25,12 @@ export default async function AdminSettingsPage({
 }) {
   const { error } = await searchParams;
   await connectDB();
-  const settings = await getSettings();
+  const [settings, session, aiSettings] = await Promise.all([
+    getSettings(),
+    auth(),
+    getAiConfigForAdmin(),
+  ]);
+  const isSuperAdmin = session?.user?.role === "superadmin";
 
   return (
     <div className="flex flex-col gap-6">
@@ -144,6 +152,22 @@ export default async function AdminSettingsPage({
           without placing an order.
         </p>
         <TelegramTestButton />
+      </Section>
+
+      {/* Its own save flow (API routes) - the key is write-only and superadmin-only. */}
+      <Section title="AI auto-fill">
+        {isSuperAdmin ? (
+          <AiSettingsPanel initial={aiSettings} />
+        ) : (
+          <p className="text-body-sm text-charcoal">
+            {aiSettings.config?.apiKeyHint
+              ? `In use: ${aiSettings.config.model}.`
+              : aiSettings.envFallback
+                ? "In use: Google Gemini from the Netlify environment."
+                : "AI auto-fill is off."}{" "}
+            Only a superadmin can change the AI provider.
+          </p>
+        )}
       </Section>
     </div>
   );
