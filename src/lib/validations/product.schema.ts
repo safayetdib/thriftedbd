@@ -1,3 +1,4 @@
+import { socialPostInput } from "@/lib/validations/ai.schema";
 import { z } from "zod";
 
 const i18nTextInput = z.object({
@@ -57,6 +58,7 @@ export const createProductSchema = z.object({
   condition: z.enum(["Excellent", "Good", "Fair"]),
   description: i18nTextOptionalInput.optional(),
   notes: i18nTextOptionalInput.optional(),
+  socialPost: socialPostInput.optional(),
   status: z.enum(["DRAFT", "ACTIVE", "SOLD", "ARCHIVED"]).optional(),
 });
 

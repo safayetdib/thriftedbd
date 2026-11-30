@@ -293,6 +293,12 @@ export async function getProductById(id: string) {
   return Product.findById(id).lean();
 }
 
+/** Admin edit view - includes the admin-only saved social post copy. */
+export async function getProductForAdmin(id: string) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  return Product.findById(id).select("+socialPost").lean();
+}
+
 export async function getSimilarProducts(
   productId: string,
   categoryId: string,
@@ -369,6 +375,7 @@ export async function createProduct(input: CreateProductInput) {
     condition: input.condition,
     description,
     notes,
+    socialPost: input.socialPost,
     status: input.status ?? "DRAFT",
   });
 }

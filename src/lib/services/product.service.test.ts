@@ -1,6 +1,15 @@
-import { getActiveProducts, getFilterFacets } from "@/lib/services/product.service";
+import {
+  createProduct,
+  getActiveProducts,
+  getFilterFacets,
+  getProductById,
+  getProductForAdmin,
+  updateProduct,
+} from "@/lib/services/product.service";
 import { makeProduct, oid } from "@/lib/test/fixtures";
 import { clearTestDB, connectTestDB, disconnectTestDB } from "@/lib/test/mongo";
+import Category from "@/models/Category";
+import Owner from "@/models/Owner";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 beforeAll(async () => {
@@ -104,5 +113,43 @@ describe("getActiveProducts measurement filters", () => {
 
     const upTo = await getActiveProducts({ measurements: { chest: { max: 42 } } });
     expect(upTo.items.map((p) => String(p._id))).toEqual([String(small._id)]);
+  });
+});
+
+describe("saved social post", () => {
+  const socialPost = {
+    facebookBody: "Gamer-ready backpack!",
+    instagramCaption: "Grey MSI backpack.",
+    hashtags: ["thriftedbd", "msi"],
+    generatedAt: new Date("2026-11-30T10:00:00Z"),
+  };
+
+  it("round-trips through create/update for admins but stays out of storefront reads", async () => {
+    const owner = await Owner.create({ name: "Owner One", phone: "01700000009" });
+    const category = await Category.create({ name: { en: "Bags" }, slug: "bags", level: 0 });
+    const product = await createProduct({
+      title: { en: "MSI Backpack" },
+      categoryId: String(category._id),
+      price: 900,
+      ownerId: String(owner._id),
+      grade: "T",
+      condition: "Good",
+      status: "ACTIVE",
+      socialPost,
+    });
+
+    const admin = await getProductForAdmin(String(product._id));
+    expect(admin?.socialPost).toMatchObject({ ...socialPost, hashtags: ["thriftedbd", "msi"] });
+
+    await updateProduct(String(product._id), {
+      socialPost: { ...socialPost, facebookBody: "Edited body" },
+    });
+    expect((await getProductForAdmin(String(product._id)))?.socialPost?.facebookBody).toBe(
+      "Edited body",
+    );
+
+    const storefront = await getActiveProducts({});
+    expect(storefront.items[0]).not.toHaveProperty("socialPost");
+    expect(await getProductById(String(product._id))).not.toHaveProperty("socialPost");
   });
 });

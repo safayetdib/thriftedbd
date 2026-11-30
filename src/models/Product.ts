@@ -50,11 +50,30 @@ export interface IProduct extends Document {
   description?: I18nTextOptional;
   /** Internal-only notes; never rendered on the storefront. */
   notes?: I18nTextOptional;
+  /** AI-written Facebook/Instagram copy, kept for the admin to reuse. Admin-only. */
+  socialPost?: IProductSocialPost;
   stock: number;
   status: ProductStatus;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface IProductSocialPost {
+  facebookBody?: string;
+  instagramCaption?: string;
+  hashtags?: string[];
+  generatedAt?: Date;
+}
+
+const productSocialPostSchema = new Schema<IProductSocialPost>(
+  {
+    facebookBody: { type: String },
+    instagramCaption: { type: String },
+    hashtags: { type: [String], default: undefined },
+    generatedAt: { type: Date },
+  },
+  { _id: false },
+);
 
 const productImageSchema = new Schema<IProductImage>(
   {
@@ -101,6 +120,9 @@ const productSchema = new Schema<IProduct>(
     condition: { type: String, enum: ["Excellent", "Good", "Fair"], required: true },
     description: { type: i18nTextOptionalSchema },
     notes: { type: i18nTextOptionalSchema },
+    // Excluded by default so storefront queries never ship it to shoppers;
+    // admin reads opt in with .select("+socialPost").
+    socialPost: { type: productSocialPostSchema, select: false },
     stock: { type: Number, required: true, default: 1 },
     status: {
       type: String,

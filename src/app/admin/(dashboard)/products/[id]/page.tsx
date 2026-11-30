@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connectDB } from "@/lib/db";
-import { getProductById } from "@/lib/services/product.service";
+import { getProductForAdmin } from "@/lib/services/product.service";
+import { getPublicSettings } from "@/lib/services/settings.service";
 import { getCategoryTreeOptions } from "@/lib/services/category.service";
 import { getActiveColors } from "@/lib/services/color.service";
 import { getActiveOwners } from "@/lib/services/owner.service";
@@ -15,11 +16,12 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const { id } = await params;
 
   await connectDB();
-  const [product, categoryOptions, colors, owners] = await Promise.all([
-    getProductById(id),
+  const [product, categoryOptions, colors, owners, settings] = await Promise.all([
+    getProductForAdmin(id),
     getCategoryTreeOptions(),
     getActiveColors(),
     getActiveOwners(),
+    getPublicSettings(),
   ]);
   if (!product) notFound();
 
@@ -71,10 +73,17 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           description: product.description,
           notes: product.notes,
           status: product.status,
+          socialPost: product.socialPost && {
+            facebookBody: product.socialPost.facebookBody ?? "",
+            instagramCaption: product.socialPost.instagramCaption ?? "",
+            hashtags: product.socialPost.hashtags ?? [],
+            generatedAt: product.socialPost.generatedAt?.toISOString(),
+          },
         }}
         categories={categoryOptions.map((c) => ({ _id: c._id, name: { en: c.label } }))}
         colors={colors.map((c) => ({ _id: String(c._id), name: c.name }))}
         owners={owners.map((o) => ({ _id: String(o._id), name: o.name }))}
+        deliveryFee={settings.deliveryFee.nationwide}
       />
     </div>
   );
