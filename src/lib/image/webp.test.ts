@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { centerCrop, encodeWithinLimit, fitWithinEdge, isHeicFile, rotatedBounds } from "./webp";
+import {
+  centerCrop,
+  DEFAULT_EDITS,
+  encodeWithinLimit,
+  fitWithinEdge,
+  isHeicFile,
+  outputFrame,
+  rotatedBounds,
+} from "./webp";
 
 describe("fitWithinEdge", () => {
   it("scales the longest edge down to the cap, keeping aspect ratio", () => {
@@ -81,5 +89,35 @@ describe("centerCrop", () => {
 
   it("supports other aspect ratios", () => {
     expect(centerCrop(4000, 4000, 3 / 4)).toEqual({ x: 500, y: 0, width: 3000, height: 4000 });
+  });
+});
+
+describe("outputFrame", () => {
+  it("keeps the whole photo when no crop is set (uploads are never auto-cropped)", () => {
+    expect(outputFrame({ width: 4000, height: 3000 }, DEFAULT_EDITS)).toEqual({
+      crop: { x: 0, y: 0, width: 4000, height: 3000 },
+      out: { width: 1200, height: 900 },
+    });
+  });
+
+  it("keeps a portrait photo portrait", () => {
+    expect(outputFrame({ width: 3000, height: 4000 }, DEFAULT_EDITS).out).toEqual({
+      width: 900,
+      height: 1200,
+    });
+  });
+
+  it("uses the admin's crop when one is set", () => {
+    const crop = { x: 500, y: 0, width: 3000, height: 3000 };
+    expect(outputFrame({ width: 4000, height: 3000 }, { ...DEFAULT_EDITS, crop })).toEqual({
+      crop,
+      out: { width: 1200, height: 1200 },
+    });
+  });
+});
+
+describe("DEFAULT_EDITS", () => {
+  it("has no crop, so a freshly added photo keeps its full frame", () => {
+    expect(DEFAULT_EDITS.crop).toBeUndefined();
   });
 });

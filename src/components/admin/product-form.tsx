@@ -28,8 +28,6 @@ import { imagesForAi } from "@/lib/image/ai-input";
 import { buildDescription } from "@/lib/listing-copy";
 import type { ProductDraft } from "@/lib/validations/ai.schema";
 import {
-  centerCrop,
-  DEFAULT_ASPECT,
   DEFAULT_EDITS,
   decodeImage,
   formatKb,
@@ -358,12 +356,8 @@ export function ProductForm({
         const original = await toBrowserReadable(picked);
         const bitmap = await decodeImage(original);
         try {
-          // Same result as opening the editor and pressing Apply: centred square.
-          const { blob } = await renderWebp(
-            bitmap,
-            { ...DEFAULT_EDITS, crop: centerCrop(bitmap.width, bitmap.height, DEFAULT_ASPECT) },
-            MAX_UPLOAD_BYTES,
-          );
+          // Full frame, no auto-crop: same as opening the editor (Original) and pressing Apply.
+          const { blob } = await renderWebp(bitmap, DEFAULT_EDITS, MAX_UPLOAD_BYTES);
           const file = toWebpFile(blob, original.name);
           const addition: FormImage = {
             id: crypto.randomUUID(),
@@ -1009,7 +1003,7 @@ export function ProductForm({
         <ImageEditorDialog
           key={editing?.id ?? "closed"}
           source={editing?.original ?? null}
-          initialState={editing?.editorState ?? initialEditorState("1:1")}
+          initialState={editing?.editorState ?? initialEditorState("original")}
           maxBytes={MAX_UPLOAD_BYTES}
           onApply={({ file, state }) => editing && applyEdit(editing.id, file, state)}
           onClose={() => setEditingId(null)}

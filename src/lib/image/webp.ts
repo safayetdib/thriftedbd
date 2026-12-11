@@ -17,8 +17,10 @@ export type ImageEdits = {
   quality: number;
 };
 
-/** Matches the editor's opening state: square crop, 1200px, 82% quality. */
-export const DEFAULT_ASPECT = 1;
+/**
+ * What a freshly added photo gets: full frame (no crop), 1200px, 82% quality.
+ * Photos are never auto-cropped - the admin crops in the editor if needed.
+ */
 export const DEFAULT_EDITS: ImageEdits = { rotation: 0, maxEdge: 1200, quality: 0.82 };
 
 export const MIN_QUALITY = 0.4;
@@ -124,6 +126,12 @@ function canvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   });
 }
 
+/** Source area to draw and output size: the admin's crop, or the whole photo. */
+export function outputFrame(bounds: { width: number; height: number }, edits: ImageEdits) {
+  const crop = edits.crop ?? { x: 0, y: 0, ...bounds };
+  return { crop, out: fitWithinEdge(crop.width, crop.height, edits.maxEdge) };
+}
+
 export type RenderedImage = { blob: Blob; quality: number; width: number; height: number };
 
 export async function renderWebp(
@@ -146,8 +154,7 @@ export async function renderWebp(
     rotated = canvas;
   }
 
-  const crop = edits.crop ?? { x: 0, y: 0, ...bounds };
-  const out = fitWithinEdge(crop.width, crop.height, edits.maxEdge);
+  const { crop, out } = outputFrame(bounds, edits);
   const canvas = document.createElement("canvas");
   canvas.width = out.width;
   canvas.height = out.height;
