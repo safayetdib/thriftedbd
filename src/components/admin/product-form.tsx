@@ -25,6 +25,7 @@ import {
   SocialPostPanel,
 } from "@/components/admin/social-post-panel";
 import { imagesForAi } from "@/lib/image/ai-input";
+import { defaultOwnerId } from "@/lib/default-owner";
 import { buildDescription } from "@/lib/listing-copy";
 import type { ProductDraft } from "@/lib/validations/ai.schema";
 import {
@@ -150,7 +151,7 @@ export function ProductForm({
   const [sleeve, setSleeve] = useState(initial?.size?.measurements?.sleeve?.toString() ?? "");
   const [waist, setWaist] = useState(initial?.size?.measurements?.waist?.toString() ?? "");
   const [colorId, setColorId] = useState(initial?.colorId ?? "");
-  const [ownerId, setOwnerId] = useState(initial?.ownerId ?? owners[0]?._id ?? "");
+  const [ownerId, setOwnerId] = useState(initial?.ownerId ?? defaultOwnerId(owners));
   const [grade, setGrade] = useState(initial?.grade ?? "T");
   const [condition, setCondition] = useState(initial?.condition ?? "Excellent");
   const [descriptionEn, setDescriptionEn] = useState(initial?.description?.en ?? "");
