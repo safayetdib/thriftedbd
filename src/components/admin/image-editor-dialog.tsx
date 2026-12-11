@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { type BoxSize, FREE_HANDLES, type FreeHandle, resizeFreeBox } from "@/lib/image/free-crop";
 import {
   type CropArea,
   DEFAULT_EDITS,
@@ -20,10 +21,10 @@ import {
   toWebpFile,
 } from "@/lib/image/webp";
 import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 
-export type AspectKey = "3:4" | "1:1" | "4:3" | "original";
+export type AspectKey = "3:4" | "1:1" | "4:3" | "original" | "free";
 
 /** Everything needed to reopen the editor exactly where the admin left it. */
 export type EditorState = {
@@ -35,6 +36,8 @@ export type EditorState = {
   maxEdge: number;
   quality: number;
   area?: CropArea;
+  /** Free mode's crop box (on-screen px), set by dragging its edges/corners. */
+  freeSize?: BoxSize;
 };
 
 export function initialEditorState(aspect: AspectKey): EditorState {
@@ -54,7 +57,31 @@ const ASPECTS: { key: AspectKey; label: string; ratio?: number }[] = [
   { key: "1:1", label: "1:1", ratio: 1 },
   { key: "4:3", label: "4:3", ratio: 4 / 3 },
   { key: "original", label: "Original" },
+  { key: "free", label: "Free" },
 ];
+
+// Where each free-crop handle sits on the box, and its resize cursor.
+const HANDLE_CLASS: Record<FreeHandle, string> = {
+  n: "top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize",
+  s: "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize",
+  e: "top-1/2 right-0 translate-x-1/2 -translate-y-1/2 cursor-ew-resize",
+  w: "top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize",
+  ne: "top-0 right-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize",
+  nw: "top-0 left-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize",
+  se: "right-0 bottom-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize",
+  sw: "bottom-0 left-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize",
+};
+const HANDLE_NAME: Record<FreeHandle, string> = {
+  n: "top edge",
+  s: "bottom edge",
+  e: "right edge",
+  w: "left edge",
+  ne: "top-right corner",
+  nw: "top-left corner",
+  se: "bottom-right corner",
+  sw: "bottom-left corner",
+};
+const KEY_STEP = 4;
 const MAX_EDGES = [1200, 1600, 2000];
 
 const rotationOf = (s: EditorState) => s.quarterTurns * 90 + s.straighten;
@@ -116,6 +143,11 @@ export function ImageEditorDialog({
   const [error, setError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  // Free crop: the cropper's current box, the photo's size at zoom 1, and the drag in progress.
+  const [boxSize, setBoxSize] = useState<BoxSize | null>(null);
+  const [mediaSize, setMediaSize] = useState<BoxSize | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ handle: FreeHandle; x: number; y: number; start: BoxSize } | null>(null);
 
   // The cropper's object URL is created alongside the decode (not in useMemo) so
   // each cleanup revokes only its own URL - StrictMode's double-run otherwise
@@ -188,6 +220,42 @@ export function ImageEditorDialog({
     return sideways ? bitmap.height / bitmap.width : bitmap.width / bitmap.height;
   }, [state.aspect, state.quarterTurns, bitmap]);
 
+  const isFree = state.aspect === "free";
+  const freeBox = isFree ? (state.freeSize ?? boxSize) : null;
+
+  // The free box can grow to the visible photo, but never past the frame.
+  function freeBounds(): BoxSize {
+    const frame = containerRef.current?.getBoundingClientRect();
+    const sideways = Math.abs(state.quarterTurns) % 2 === 1;
+    const media = mediaSize
+      ? {
+          width: (sideways ? mediaSize.height : mediaSize.width) * state.zoom,
+          height: (sideways ? mediaSize.width : mediaSize.height) * state.zoom,
+        }
+      : { width: Infinity, height: Infinity };
+    return {
+      width: Math.min(frame?.width ?? Infinity, media.width),
+      height: Math.min(frame?.height ?? Infinity, media.height),
+    };
+  }
+
+  function resizeBy(handle: FreeHandle, start: BoxSize, dx: number, dy: number) {
+    update({ freeSize: resizeFreeBox(start, handle, dx, dy, freeBounds()) });
+  }
+
+  function onHandleKey(handle: FreeHandle, e: React.KeyboardEvent) {
+    if (!freeBox) return;
+    const step = {
+      ArrowLeft: [-KEY_STEP, 0],
+      ArrowRight: [KEY_STEP, 0],
+      ArrowUp: [0, -KEY_STEP],
+      ArrowDown: [0, KEY_STEP],
+    }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    resizeBy(handle, freeBox, step[0], step[1]);
+  }
+
   function apply() {
     if (!preview || !source) return;
     onApply({ file: toWebpFile(preview.blob, source.name), state });
@@ -206,7 +274,7 @@ export function ImageEditorDialog({
         </DialogHeader>
 
         <div className="grid gap-5 md:grid-cols-[1fr_15rem]">
-          <div className="bg-ink-900 relative h-72 sm:h-96">
+          <div ref={containerRef} className="bg-ink-900 relative h-72 sm:h-96">
             {sourceUrl && (
               <Cropper
                 image={sourceUrl}
@@ -214,12 +282,43 @@ export function ImageEditorDialog({
                 zoom={state.zoom}
                 rotation={rotation}
                 aspect={aspectRatio}
+                cropSize={isFree ? state.freeSize : undefined}
                 minZoom={1}
                 maxZoom={4}
                 onCropChange={(position) => update({ position })}
                 onZoomChange={(zoom) => update({ zoom })}
                 onCropComplete={(_, area) => update({ area })}
+                onCropSizeChange={setBoxSize}
+                onMediaLoaded={({ width, height }) => setMediaSize({ width, height })}
               />
+            )}
+            {sourceUrl && freeBox && (
+              // Drag handles over the cropper's centred box; the photo still pans and zooms.
+              <div
+                className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                style={{ width: freeBox.width, height: freeBox.height }}
+              >
+                {FREE_HANDLES.map((handle) => (
+                  <button
+                    key={handle}
+                    type="button"
+                    aria-label={`Resize crop from the ${HANDLE_NAME[handle]}`}
+                    className={`border-ink-900 pointer-events-auto absolute size-4 touch-none border-2 bg-white focus-visible:outline-2 focus-visible:outline-white ${HANDLE_CLASS[handle]}`}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      drag.current = { handle, x: e.clientX, y: e.clientY, start: freeBox };
+                    }}
+                    onPointerMove={(e) => {
+                      const d = drag.current;
+                      if (d) resizeBy(d.handle, d.start, e.clientX - d.x, e.clientY - d.y);
+                    }}
+                    onPointerUp={() => (drag.current = null)}
+                    onPointerCancel={() => (drag.current = null)}
+                    onKeyDown={(e) => onHandleKey(handle, e)}
+                  />
+                ))}
+              </div>
             )}
           </div>
 
