@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prepareDraft } from "./draft-prompt";
+import { draftJsonSchema, prepareDraft } from "./draft-prompt";
 
 const categories = [
   { _id: "6a65511a596e9ae11680fe0d", label: "Bags" },
@@ -29,5 +29,17 @@ describe("prepareDraft", () => {
     expect(prepareDraft(categories, colors, { jsonHint: true }).prompt).toContain(
       "Reply with one JSON object",
     );
+  });
+});
+
+describe("new colour suggestion", () => {
+  it("asks for a colour name when none of the shop's colours fits", () => {
+    expect(prepareDraft(categories, colors).prompt).toContain("newColor");
+  });
+
+  it("includes newColor in the structured-output schema", () => {
+    const schema = draftJsonSchema(categories, colors);
+    expect(schema.properties.newColor).toEqual({ type: "string" });
+    expect(schema.required).toContain("newColor");
   });
 });

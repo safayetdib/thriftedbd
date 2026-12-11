@@ -34,6 +34,8 @@ export const productDraftSchema = z.object({
   brand: z.string().max(60),
   categoryId: z.string(),
   colorId: z.string(),
+  /** Colour the model saw when none of the shop's colours fit; "" otherwise. */
+  newColor: z.string().max(60).default(""),
   condition: z.enum(["Excellent", "Good", "Fair"]),
   sizeLabel: z.string().max(30),
   intro: z.string().min(1),
@@ -44,7 +46,10 @@ export const productDraftSchema = z.object({
   hashtags: z.array(z.string()).max(25),
 });
 
-export type ProductDraft = z.infer<typeof productDraftSchema>;
+export type ProductDraft = z.infer<typeof productDraftSchema> & {
+  /** Set when the server created (or re-enabled) a colour for `newColor`. */
+  createdColor?: { _id: string; name: { en: string } };
+};
 
 /** Saved on the product so admins can copy the post text any time. */
 export const socialPostInput = z.object({

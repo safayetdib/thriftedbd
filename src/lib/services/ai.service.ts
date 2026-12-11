@@ -6,7 +6,7 @@ import { openaiGenerate, openaiListModels } from "@/lib/ai/openai-compatible";
 import type { AiProvider } from "@/lib/ai/providers";
 import { getResolvedAiConfig, type ResolvedAiConfig } from "@/lib/services/ai-config.service";
 import { getCategoryTreeOptions } from "@/lib/services/category.service";
-import { getActiveColors } from "@/lib/services/color.service";
+import { findOrCreateColorByName, getActiveColors } from "@/lib/services/color.service";
 import { type ProductDraft, productDraftSchema } from "@/lib/validations/ai.schema";
 
 /**
@@ -85,12 +85,24 @@ export async function requestProductDraft(input: {
   }
 
   // Codes the model made up (schema enums should prevent it) decode to "".
+  const colorId = draft.decodeColor(parsed.colorId);
   return {
     ...parsed,
     categoryId: draft.decodeCategory(parsed.categoryId),
-    colorId: draft.decodeColor(parsed.colorId),
+    colorId,
+    newColor: colorId ? "" : tidyColorName(parsed.newColor),
     model: usedModel,
   };
+}
+
+/** "  olive  green " → "Olive Green", so new colours match the shop's naming. */
+function tidyColorName(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
 }
 
 async function shopOptions() {
@@ -104,7 +116,14 @@ export async function draftProductFromPhotos(images: DraftImage[]) {
   if (!config) {
     throw new AiError("not_configured", "No AI provider is set up - add one in Settings → AI");
   }
-  return requestProductDraft({ images, config, ...(await shopOptions()) });
+  const draft = await requestProductDraft({ images, config, ...(await shopOptions()) });
+  if (draft.colorId || !draft.newColor) return draft;
+
+  // No shop colour fitted: add the one the AI saw so the product can use it.
+  const color = await findOrCreateColorByName(draft.newColor);
+  if (!color) return draft;
+  const createdColor = { _id: String(color._id), name: { en: color.name.en as string } };
+  return { ...draft, colorId: createdColor._id, createdColor };
 }
 
 /** Settings → AI "Test": one real draft on a sample photo, timed. */

@@ -22,6 +22,7 @@ const draft = {
   brand: "MSI",
   categoryId: "C1",
   colorId: "K1",
+  newColor: "",
   condition: "Good",
   sizeLabel: "",
   intro: "A grey MSI backpack.",
@@ -95,6 +96,7 @@ describe("buildGeminiRequest", () => {
     expect(schema.categoryId.enum).toEqual(["cat-bags", "cat-jackets"]);
     // Gemini rejects "" in an enum, so "no colour" is a token mapped back to "".
     expect(schema.colorId.enum).toEqual(["none", "col-grey", "col-black"]);
+    expect(schema.newColor).toEqual({ type: "STRING" });
   });
 });
 
@@ -123,6 +125,28 @@ describe("requestProductDraft - Gemini", () => {
     const result = await run(gemini);
     expect(result.categoryId).toBe("");
     expect(result.colorId).toBe("");
+  });
+
+  it("passes on a tidied new colour name when no shop colour fits", async () => {
+    fetchMock.mockResolvedValue(
+      geminiReply({ ...draft, colorId: "none", newColor: "  olive  green " }),
+    );
+    const result = await run(gemini);
+    expect(result.colorId).toBe("");
+    expect(result.newColor).toBe("Olive Green");
+  });
+
+  it("ignores a new colour name when a shop colour was picked", async () => {
+    fetchMock.mockResolvedValue(geminiReply({ ...draft, colorId: "K2", newColor: "Jet" }));
+    const result = await run(gemini);
+    expect(result.colorId).toBe("col-black");
+    expect(result.newColor).toBe("");
+  });
+
+  it("accepts replies without newColor", async () => {
+    const { newColor: _omit, ...older } = draft;
+    fetchMock.mockResolvedValue(geminiReply(older));
+    expect((await run(gemini)).newColor).toBe("");
   });
 
   it("reports a bad key as not_configured without trying the fallback", async () => {

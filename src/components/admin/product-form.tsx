@@ -151,6 +151,8 @@ export function ProductForm({
   const [sleeve, setSleeve] = useState(initial?.size?.measurements?.sleeve?.toString() ?? "");
   const [waist, setWaist] = useState(initial?.size?.measurements?.waist?.toString() ?? "");
   const [colorId, setColorId] = useState(initial?.colorId ?? "");
+  // Grows when AI auto-fill adds a colour the shop didn't have yet.
+  const [colorOptions, setColorOptions] = useState(colors);
   const [ownerId, setOwnerId] = useState(initial?.ownerId ?? defaultOwnerId(owners));
   const [grade, setGrade] = useState(initial?.grade ?? "T");
   const [condition, setCondition] = useState(initial?.condition ?? "Excellent");
@@ -257,6 +259,14 @@ export function ProductForm({
     if (draft.categoryId && !keepSelects) {
       setCategoryId(draft.categoryId);
       filled.add("category");
+    }
+    const added = draft.createdColor;
+    if (added) {
+      setColorOptions((prev) =>
+        prev.some((c) => c._id === added._id)
+          ? prev
+          : [...prev, added].sort((a, b) => a.name.en.localeCompare(b.name.en)),
+      );
     }
     if (draft.colorId && (!keepSelects || !colorId) && canFill(colorId)) {
       setColorId(draft.colorId);
@@ -754,7 +764,7 @@ export function ProductForm({
                 className="text-ink-900 bg-soft-cloud focus-visible:border-ink-900 h-11 w-full rounded-md border border-transparent px-6 text-sm transition-colors outline-none focus-visible:bg-white"
               >
                 <option value="">- None -</option>
-                {colors.map((c) => (
+                {colorOptions.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.name.en}
                   </option>

@@ -14,6 +14,7 @@ export const DRAFT_KEYS = [
   "brand",
   "categoryId",
   "colorId",
+  "newColor",
   "condition",
   "sizeLabel",
   "intro",
@@ -33,7 +34,8 @@ DEFECTS (top priority - buyers can't return items): check every photo for stains
 condition: Excellent = no visible wear; Good = light wear or minor flaws; Fair = clear defects.
 title: brand + colour + item + one detail, max 70 chars, no condition words.
 brand: from a visible logo or label, else "".
-categoryId, colorId: closest code from the lists; colorId "${NO_COLOR}" if none fits.
+categoryId, colorId: closest code from the lists; colorId "${NO_COLOR}" if no colour fits.
+newColor: only when colorId is "${NO_COLOR}", the item's main colour in 1-2 plain words (e.g. "Olive Green"), else "".
 sizeLabel: only from a readable size tag, else "".
 intro: 2-4 factual sentences (look, material only if a tag shows it, closures, pockets). No hype.
 features: 4-8 short phrases.
@@ -102,6 +104,7 @@ export function draftJsonSchema(categories: Option[], colors: Option[]) {
       brand: string,
       categoryId: { type: "string", enum: categories.map((c) => c._id) },
       colorId: { type: "string", enum: [NO_COLOR, ...colors.map((c) => c._id)] },
+      newColor: string,
       condition: { type: "string", enum: ["Excellent", "Good", "Fair"] },
       sizeLabel: string,
       intro: string,
