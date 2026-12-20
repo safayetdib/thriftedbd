@@ -3,6 +3,11 @@ import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
 import Category from "@/models/Category";
 
+// Read from the database on each request. Cached (the default), it was frozen at
+// build time: new products stayed out of it until the next deploy, and every
+// build needed the production database.
+export const dynamic = "force-dynamic";
+
 const BASE = "https://thriftedbd.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
