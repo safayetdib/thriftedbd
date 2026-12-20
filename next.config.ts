@@ -4,6 +4,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  // Set only by .github/workflows/deploy.yml: a self-contained build for the VPS
+  // (deploy/vps). Netlify and Render builds leave it unset and are unaffected.
+  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   images: {
     // Product/media images are served from Cloudflare R2 (R2_PUBLIC_URL is a
     // pub-*.r2.dev subdomain). If you move R2 behind a custom domain, add that

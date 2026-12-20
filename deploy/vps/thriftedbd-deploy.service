@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the thriftedbd shop from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/shop/bin/deploy.sh
+TimeoutStartSec=10min

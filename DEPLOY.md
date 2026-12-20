@@ -1,4 +1,37 @@
-# Deploying thriftedBD to Netlify
+# Deploying thriftedBD
+
+**Live since 20 Dec 2026: a VPS** (Host and Cloud, Singapore), updated automatically from
+`main`. The Netlify steps further down are kept for reference.
+
+## How an update reaches the live site
+
+1. Push to `main`. `.github/workflows/deploy.yml` runs typecheck, lint and tests, builds the
+   shop, and publishes the build as the `live` release on GitHub.
+2. The VPS checks that release every 2 minutes (`thriftedbd-deploy.timer`, running
+   `deploy/vps/deploy.sh`). It starts the new build on a spare port, tests it, then switches.
+   A build that fails its checks is never put live.
+
+GitHub holds no server key and no app secret. Builds are public, like the repo: if the repo
+is made private, the VPS can no longer download them.
+
+## On the server
+
+| What | Where |
+|---|---|
+| App secrets | `/etc/thriftedbd/env` (restart `thriftedbd` after a change) |
+| Live build | `/srv/shop/current` -> `/srv/shop/releases/<commit>` |
+| Resized photos, kept between builds | `/srv/shop/cache` |
+| Shop log / update log | `journalctl -u thriftedbd` / `journalctl -u thriftedbd-deploy` |
+| Update now | `systemctl start thriftedbd-deploy` |
+| Go back to the previous build | `/srv/shop/bin/deploy.sh --rollback` |
+
+The shop listens on port 3000, and `www` is redirected by a small service on port 3001. The
+host's portal (Domains and SSL) connects the domains to those ports and handles SSL. Changes
+to `deploy/vps/` are not installed automatically: copy them to the server by hand.
+
+---
+
+# Netlify (not used now)
 
 Stack: **Netlify** (app) · **MongoDB Atlas** (DB) · **Cloudflare R2** (images) · **Cloudflare** (DNS, optional).
 
