@@ -11,6 +11,9 @@ let replSet: MongoMemoryReplSet | null = null;
 export async function connectTestDB() {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(replSet.getUri());
+  // Connecting starts each model's index builds in the background. A transaction that
+  // runs into one fails, which broke tests at random: wait until they are all done.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 }
 
 export async function disconnectTestDB() {
