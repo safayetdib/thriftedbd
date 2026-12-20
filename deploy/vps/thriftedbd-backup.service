@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up the thriftedbd database
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=shopbackup
+EnvironmentFile=/etc/thriftedbd/env
+EnvironmentFile=-/etc/thriftedbd/backup.env
+ExecStart=/srv/shop/bin/backup.sh
+NoNewPrivileges=true
+TimeoutStartSec=10min

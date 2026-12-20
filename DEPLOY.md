@@ -29,6 +29,18 @@ The shop listens on port 3000, and `www` is redirected by a small service on por
 host's portal (Domains and SSL) connects the domains to those ports and handles SSL. Changes
 to `deploy/vps/` are not installed automatically: copy them to the server by hand.
 
+## Database backups
+
+`thriftedbd-backup.timer` runs `deploy/vps/backup.sh` every day at 04:00 Bangladesh time and
+keeps 30 daily and 12 monthly copies in `/srv/backups`. If it fails, it sends a message to the
+order-alert Telegram chat. Run `/srv/shop/bin/backup-setup.sh` once to also send each copy to
+a **private** R2 bucket. Never use the photo bucket, which is public.
+
+- Back up now: `systemctl start thriftedbd-backup`
+- Restore: first into an empty database, to look at it. `mongorestore --uri=<that database>
+  --gzip --archive=/srv/backups/daily/<file>` (in `/opt/mongodb-tools/bin`). Adding `--drop`
+  replaces what is there: never do that on the live database without a fresh backup first.
+
 ---
 
 # Netlify (not used now)
