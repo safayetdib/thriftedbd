@@ -1936,7 +1936,7 @@ export const settings = {
         imageKey: "",
         headline: "Preloved, not less loved",
         subheadline:
-          "Quality-checked imported thrift from Korea, Japan, Taiwan & China - delivered cash-on-delivery across Bangladesh.",
+          "Quality-checked imported thrift from Korea, Japan, Taiwan & China - delivered across Bangladesh.",
         ctaText: "Shop new in",
         ctaLink: "/products",
         order: 0,
@@ -2000,39 +2000,42 @@ export const settings = {
       {
         icon: "Truck",
         title: i18n("Fast Delivery", "দ্রুত ডেলিভারি"),
-        description: i18n(
-          "COD available all across Bangladesh.",
-          "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
-        ),
+        description: i18n("We deliver all across Bangladesh.", "সারা বাংলাদেশে ডেলিভারি।"),
       },
       {
-        icon: "Repeat",
-        title: i18n("Easy Returns", "সহজ রিটার্ন"),
-        description: i18n("Not happy? Return within 7 days.", "৭ দিনের মধ্যে রিটার্ন করুন।"),
+        icon: "Chat",
+        title: i18n("Ask Before You Buy", "কেনার আগে জিজ্ঞেস করুন"),
+        description: i18n(
+          "Call or WhatsApp us for more photos or a video. All sales are final: no returns or refunds.",
+          "আরও ছবি বা ভিডিওর জন্য কল বা হোয়াটসঅ্যাপ করুন। সব বিক্রয় চূড়ান্ত: রিটার্ন বা রিফান্ড নেই।",
+        ),
       },
     ],
     faqs: [
       {
         question: i18n("What condition are the clothes in?", "পোশাকের অবস্থা কেমন?"),
         answer: i18n(
-          "Each item is graded Excellent, Good, or Fair. We photograph and note every flaw.",
-          "প্রতিটি আইটেম এক্সেলেন্ট, গুড বা ফেয়ার হিসেবে গ্রেড করা হয়।",
+          "Each item is graded Excellent, Good, or Fair. We photograph and mention the defects we find, but thrifted items can still have small flaws.",
+          "প্রতিটি আইটেম এক্সেলেন্ট, গুড বা ফেয়ার হিসেবে গ্রেড করা হয়। যেসব ত্রুটি চোখে পড়ে তা ছবিতে দেখাই ও উল্লেখ করি, তবে থ্রিফটেড পণ্যে ছোটখাটো ত্রুটি থাকতে পারে।",
         ),
         order: 0,
       },
       {
-        question: i18n("How does COD work?", "ক্যাশ অন ডেলিভারি কিভাবে কাজ করে?"),
+        question: i18n("How do payment and delivery work?", "পেমেন্ট ও ডেলিভারি কীভাবে কাজ করে?"),
         answer: i18n(
-          "Pay when your order arrives. Delivery is 2–5 business days inside Dhaka, 5–7 days outside.",
-          "অর্ডার হাতে পেয়ে পেমেন্ট করুন। ঢাকায় ২-৫ দিন, ঢাকার বাইরে ৫-৭ দিন।",
+          "You pay at least 50% of the price plus the delivery charge in advance by bKash or Nagad, and the rest on delivery. Delivery is 2–5 business days inside Dhaka, 5–7 days outside.",
+          "পণ্যের দামের অন্তত ৫০% ও ডেলিভারি চার্জ বিকাশ বা নগদে অগ্রিম দিতে হবে, বাকিটা ডেলিভারির সময়। ঢাকায় ২-৫ দিন, ঢাকার বাইরে ৫-৭ দিন।",
         ),
         order: 1,
       },
       {
-        question: i18n("Can I return an item?", "পণ্য ফেরত দিতে পারবো?"),
+        question: i18n(
+          "Can I return an item or get a refund?",
+          "পণ্য ফেরত বা রিফান্ড পাওয়া যাবে?",
+        ),
         answer: i18n(
-          "Yes, within 7 days of delivery if the item doesn't match the description. COD refund is processed after return pickup.",
-          "হ্যাঁ, ডেলিভারির ৭ দিনের মধ্যে বিবরণের সাথে মিল না থাকলে ফেরত দিতে পারেন।",
+          "No. Our items are thrifted, so all sales are final and we don't accept returns or give refunds. Want to be sure first? Call or WhatsApp us at +880 1711-584126 before you order, and we'll send more photos or a video.",
+          "না। আমাদের পণ্য থ্রিফটেড, তাই সব বিক্রয় চূড়ান্ত। রিটার্ন বা রিফান্ড দেওয়া হয় না। আগে নিশ্চিত হতে চান? অর্ডারের আগে +880 1711-584126 নম্বরে কল বা হোয়াটসঅ্যাপ করুন, আমরা আরও ছবি বা ভিডিও পাঠাব।",
         ),
         order: 2,
       },

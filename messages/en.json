@@ -19,7 +19,7 @@
     "allProducts": "All products",
     "help": "Help",
     "trackMyOrder": "Track my order",
-    "returnPolicy": "Refund policy",
+    "returnPolicy": "No-refund policy",
     "faq": "FAQ",
     "contactUs": "Contact us",
     "stayUpdated": "Stay updated",
@@ -87,6 +87,8 @@
     "nationwideDelivery": "Nationwide delivery",
     "specialOffers": "Special offers",
     "similarProducts": "Similar products",
+    "finalSale": "This is a thrifted item, so all sales are final: no returns or refunds.",
+    "askFirst": "Want a closer look first? <phone>Call</phone> or <whatsapp>WhatsApp</whatsapp> us for more photos or a video.",
     "addToBag": "Add to bag",
     "adding": "Adding…",
     "addedToBag": "Added to bag",
@@ -138,6 +140,7 @@
     "confirmPlaceOrder": "Confirm & place order",
     "confirmationCallTitle": "We'll call you to confirm",
     "confirmationCallBlurb": "After you place your order, our team will call you on the number above to confirm it. Before we ship, you pay at least 50% of the price plus the delivery charge in advance by bKash or Nagad, and the rest on delivery.",
+    "finalSale": "All sales are final: we don’t accept returns or give refunds on thrifted items. Want more photos or a video? Call or WhatsApp us before you order.",
     "supportLine": "Questions? Call or WhatsApp <phone>{number}</phone>",
     "delivery": "Delivery (all Bangladesh)",
     "total": "Total"
@@ -284,18 +287,18 @@
     "whatsappNow": "WhatsApp"
   },
   "returns": {
-    "title": "Payment & Refund Policy",
+    "title": "Payment & No-Refund Policy",
     "intro": "Every thriftedBD piece is a one-of-a-kind preloved item. We try to keep everything as transparent as possible, so you know exactly what you’re getting before you order.",
     "paymentTitle": "Payment",
     "paymentBody": "We don’t offer full cash on delivery. To confirm an order, you pay at least 50% of the product price plus the delivery charge in advance by bKash or Nagad. You pay the remaining amount on delivery.",
-    "policyTitle": "No refunds",
-    "policyBody": "Because every piece is preloved and unique, all sales are final. We don’t accept returns or give refunds, so please check each listing carefully before you order.",
+    "policyTitle": "No returns, no refunds",
+    "policyBody": "We sell thrifted clothing, so some pieces have small flaws or signs of wear. We say this upfront and mention the defects we find on every listing. Because of this, all sales are final: once you buy, we don’t accept returns or give refunds. Please check the photos, measurements and description carefully before you order.",
     "conditionTitle": "How we keep it transparent",
     "condition1": "Every item is quality-checked and honestly graded before listing",
     "condition2": "We photograph and mention any defects - stains, marks, wear - as clearly as we can",
     "condition3": "Measurements and details are listed on each product page",
     "askTitle": "Not sure about an item?",
-    "askBody": "Ask us before you order. We’re happy to send extra photos or answer any question about size, fabric, or condition.",
+    "askBody": "Call or WhatsApp us before you order - you’re always welcome. We’ll happily send more photos or a video, and answer any question about size, fabric or condition.",
     "more": "Reach us any time via <link>our contact page</link>."
   },
   "enums": {

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
-export const metadata = { title: "Payment & Refund Policy" };
+export const metadata = { title: "Payment & No-Refund Policy" };
 
 export default async function ReturnsPage() {
   const t = await getTranslations("returns");

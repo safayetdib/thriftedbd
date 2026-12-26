@@ -17,6 +17,7 @@ import type { IHeroSlide, IWhyBuyBlock } from "@/models/Settings";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowsClockwiseIcon,
+  ChatCircleIcon,
   RepeatIcon,
   SealCheckIcon,
   ShieldCheckIcon,
@@ -35,6 +36,7 @@ const WHY_BUY_ICONS: Record<string, Icon> = {
   repeat: RepeatIcon,
   return: ArrowsClockwiseIcon,
   sealcheck: SealCheckIcon,
+  chat: ChatCircleIcon,
 };
 
 function whyBuyIcon(name: string): Icon {
@@ -60,7 +62,7 @@ const FALLBACK_HERO_SLIDES: IHeroSlide[] = [
     imageKey: "",
     headline: "Preloved, not less loved",
     subheadline:
-      "Quality-checked imported thrift from Korea, Japan, Taiwan & China - delivered cash-on-delivery across Bangladesh.",
+      "Quality-checked imported thrift from Korea, Japan, Taiwan & China - delivered across Bangladesh.",
     ctaText: "Shop new in",
     ctaLink: "/products",
     order: 0,

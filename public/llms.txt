@@ -1,13 +1,14 @@
 # thriftedBD
 
-> thriftedBD is an online thrift store in Bangladesh selling quality-checked, imported preloved (secondhand) fashion sourced from Korea, Japan, Taiwan and China. Every item is a unique, one-of-a-kind piece with single-quantity stock. Payment is cash on delivery (COD) nationwide, with bKash/Nagad accepted for advance payments.
+> thriftedBD is an online thrift store in Bangladesh selling quality-checked, imported preloved (secondhand) fashion sourced from Korea, Japan, Taiwan and China. Every item is a unique, one-of-a-kind piece with single-quantity stock. To confirm an order, customers pay at least 50% of the price plus the delivery charge in advance by bKash or Nagad, and the rest on delivery. All sales are final: no returns or refunds.
 
 ## About
 
 - Product range: women's and men's tops, bottoms (including palazzos), dresses, bags and backpacks, and other preloved apparel and accessories.
 - Inventory model: each product is unique with 0 or 1 in stock - once sold, it's gone.
 - Quality: every piece is inspected and quality-checked before it is listed.
-- Delivery & payment: cash on delivery across Bangladesh; advance payment via bKash/Nagad may be required for some orders.
+- Delivery & payment: delivered across Bangladesh. At least 50% of the price plus the delivery charge is paid in advance by bKash or Nagad; the rest is paid on delivery.
+- Returns & refunds: none. Items are thrifted and can have small flaws; the defects found are mentioned on the listing. Customers can call or WhatsApp +880 1711-584126 before ordering for more photos or a video.
 - Language: the site is in English.
 
 ## Key pages
@@ -15,7 +16,7 @@
 - [Home](https://thriftedbd.com): featured collections and new arrivals.
 - [Shop all products](https://thriftedbd.com/products): the full catalogue with category and filter navigation.
 - [Track your order](https://thriftedbd.com/track-order): look up an order by phone number and order number.
-- [Returns](https://thriftedbd.com/returns): return and exchange policy.
+- [Payment & no-refund policy](https://thriftedbd.com/returns): advance payment, and why all sales are final.
 - [Contact](https://thriftedbd.com/contact): customer support and business contact details.
 
 ## Notes

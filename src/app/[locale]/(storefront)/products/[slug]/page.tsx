@@ -8,13 +8,10 @@ import { localize } from "@/lib/localize";
 import { serialize } from "@/lib/serialize";
 import { getProductBySlug, getSimilarProducts } from "@/lib/services/product.service";
 import { getActivePromotions } from "@/lib/services/promotion.service";
+import { SUPPORT_PHONE } from "@/lib/support-contact";
 import Customer from "@/models/Customer";
 import type { IProduct, IProductSize } from "@/models/Product";
-import {
-  ArrowCounterClockwiseIcon,
-  ShieldCheckIcon,
-  TruckIcon,
-} from "@phosphor-icons/react/dist/ssr";
+import { ShieldCheckIcon, TruckIcon, WalletIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import dynamic from "next/dynamic";
@@ -171,6 +168,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       itemCondition: itemConditionMap[product.condition] ?? "https://schema.org/UsedCondition",
       url: `${BASE}/products/${product.slug}`,
       seller: { "@type": "Organization", name: "thriftedBD" },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "BD",
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      },
     },
   };
 
@@ -289,6 +291,34 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <FavoriteButton productId={String(product._id)} initialFavorited={isFavorited} />
           </div>
 
+          {/* No-refund notice: shown before buying, with a way to see more first. */}
+          {!isSold && (
+            <div className="bg-soft-cloud text-caption-md text-charcoal space-y-1 rounded-none p-4">
+              <p className="text-ink-900">{t("finalSale")}</p>
+              <p>
+                {t.rich("askFirst", {
+                  phone: (chunks) => (
+                    <a href={SUPPORT_PHONE.tel} className="text-ink-900 underline">
+                      {chunks}
+                    </a>
+                  ),
+                  whatsapp: (chunks) => (
+                    <a
+                      href={`${SUPPORT_PHONE.whatsapp}?text=${encodeURIComponent(
+                        `Hi, I'd like to see more of this item: ${product.title.en} ${BASE}/products/${product.slug}`,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-ink-900 underline"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
+              </p>
+            </div>
+          )}
+
           {/* Trust signals */}
           <div className="border-hairline-soft grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-3">
             <div className="flex items-center gap-2.5">
@@ -296,11 +326,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               <p className="text-caption-sm text-charcoal">{t("qualityChecked")}</p>
             </div>
             <div className="flex items-center gap-2.5">
-              <TruckIcon size={18} className="text-ink-900 shrink-0" />
+              <WalletIcon size={18} className="text-ink-900 shrink-0" />
               <p className="text-caption-sm text-charcoal">{t("codPayment")}</p>
             </div>
             <div className="flex items-center gap-2.5">
-              <ArrowCounterClockwiseIcon size={18} className="text-ink-900 shrink-0" />
+              <TruckIcon size={18} className="text-ink-900 shrink-0" />
               <p className="text-caption-sm text-charcoal">{t("nationwideDelivery")}</p>
             </div>
           </div>

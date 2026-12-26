@@ -258,6 +258,7 @@ export function CheckoutForm({ subtotal, deliveryFee }: { subtotal: number; deli
         <div className="bg-soft-cloud flex flex-col gap-1 rounded-none p-4">
           <p className="text-body-sm-strong text-ink-900">{t("confirmationCallTitle")}</p>
           <p className="text-caption-md text-charcoal">{t("confirmationCallBlurb")}</p>
+          <p className="text-caption-md text-ink-900 mt-2">{t("finalSale")}</p>
         </div>
 
         <Button type="submit" variant="primary" size="lg">
@@ -318,6 +319,7 @@ export function CheckoutForm({ subtotal, deliveryFee }: { subtotal: number; deli
             <p className="bg-soft-cloud text-caption-md text-charcoal rounded-none p-3">
               {t("confirmationCallBlurb")}
             </p>
+            <p className="text-caption-md text-ink-900">{t("finalSale")}</p>
           </div>
 
           {error && (
